@@ -529,7 +529,12 @@ func _continue_moving() -> void:
 	if _arena.is_warp(next_pos) or _arena.bomb_teleporter_id(next_pos) >= 0:
 		pass_through_later(next_pos, came_from, _move_direction, delay, _arena)
 	else:
-		_after(delay, _continue_moving)
+		# Only if this step is still the one under way: kicked again meanwhile
+		# (following it along a belt, say), it's on a new one, with its own.
+		var step := _step_id
+		_after(delay, func() -> void:
+			if step == _step_id:
+				_continue_moving())
 
 
 ## Seconds for half a step (centre to edge) on `cell`: normal speed, slower
@@ -558,9 +563,12 @@ func _ripple_goo(cell: Vector2i) -> void:
 ## way it came, sliding back (see _bounce_off_warp).
 func pass_through_later(cell: Vector2i, came_from: Vector2i, direction: Vector2i, delay: float, arena: Arena) -> void:
 	_arena = arena
+	var step := _step_id
 	_after(delay, func() -> void:
 		if grid_pos != cell:
 			return
+		var kicked_again := step != _step_id  # (that step goes on by itself - unless it's sent elsewhere here)
+		var teleports_before := teleports
 		var exit := _arena.passage_exit(cell, came_from, direction, true)
 		if exit == Arena.NO_EXIT and is_moving and _arena.is_warp(cell) and not _arena.is_warp(came_from) \
 				and direction != Vector2i.ZERO and _arena.can_bomb_move_to(came_from):
@@ -573,7 +581,7 @@ func pass_through_later(cell: Vector2i, came_from: Vector2i, direction: Vector2i
 				teleport_to(exit, _arena, Grid.grid_to_world(cell) - half, Grid.grid_to_world(exit) - half)
 			else:
 				teleport_to(exit, _arena, position, Grid.grid_to_world(exit))
-		if is_moving:
+		if is_moving and (not kicked_again or teleports != teleports_before):
 			_continue_moving())
 
 

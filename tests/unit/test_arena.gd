@@ -351,6 +351,32 @@ func test_kicked_bomb_continues_on_conveyor_without_pause() -> void:
 		"pushed down as soon as it arrived, not on a shared conveyor tick")
 
 
+func test_kicking_a_bomb_along_a_conveyor_keeps_it_going() -> void:
+	# Each kick starts the next step; the timers of the kicks before mustn't
+	# start it over (it would never get halfway into the next tile).
+	_build([">>>>>>>>>>>>"])
+	GameSettings.bomb_move_delay = 0.2
+	GameSettings.conveyor_move_interval = 0.4
+	var bomb := arena.place_bomb(Vector2i(0, 0), 1)
+	var last := bomb.grid_pos
+	var since := 0.0
+	var longest := 0.0
+	var elapsed := 0.0
+	while elapsed < 1.2 and bomb.grid_pos.x < 10:
+		if not bomb.is_moving:
+			arena.kick_bomb(bomb.grid_pos, Vector2i.RIGHT)
+		await get_tree().process_frame
+		var delta := get_process_delta_time()
+		elapsed += delta
+		since += delta
+		if bomb.grid_pos != last:
+			last = bomb.grid_pos
+			since = 0.0
+		longest = maxf(longest, since)
+	assert_true(longest < 0.17, "a tile every half step (0.1 s), longest wait: %.2f s" % longest)
+	assert_true(bomb.grid_pos.x >= 7, "got to %d" % bomb.grid_pos.x)
+
+
 # --- Thrown bombs never share a tile (unless a hard block is behind) ------------
 
 func _throw_from(cell: Vector2i, direction: Vector2i) -> Bomb:
