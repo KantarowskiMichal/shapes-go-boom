@@ -1780,7 +1780,7 @@ func read_device_input() -> PlayerInput:
 		return controller.call()
 	var held := Vector2.ZERO
 	if not _emote_wheel.holds_still():
-		held = Input.get_vector(_action("left"), _action("right"), _action("up"), _action("down"))
+		held = Controls.held_direction(device)
 	var picked := _outgoing_emote
 	_outgoing_emote = -1
 	return PlayerInput.new(held, _device_pressed("bomb"), _device_pressed("interact"), picked)

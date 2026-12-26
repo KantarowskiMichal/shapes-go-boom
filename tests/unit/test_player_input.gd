@@ -185,3 +185,16 @@ func test_a_guess_doesnt_kick() -> void:
 		player.receive_input(PlayerInput.new(Vector2.RIGHT))
 	player._process(TICK)
 	assert_true(bomb.is_moving, "the real commands do")
+
+
+func test_a_stick_not_quite_reaching_its_end_is_as_fast_as_a_key() -> void:
+	var right := Controls.action("joy0", "right")
+	for tilt: Array in [[1.0, 1.0], [0.85, 1.0], [0.55, 0.5], [0.2, 0.0]]:
+		Input.action_press(right, tilt[0])
+		assert_almost_eq(Controls.held_direction("joy0").x, tilt[1], 0.001, "tilted %s" % tilt[0])
+	Input.action_release(right)
+	assert_eq(Controls.held_direction("joy0"), Vector2.ZERO)
+	var key := Controls.action("kb_wasd", "right")
+	Input.action_press(key)
+	assert_eq(Controls.held_direction("kb_wasd"), Vector2.RIGHT)
+	Input.action_release(key)

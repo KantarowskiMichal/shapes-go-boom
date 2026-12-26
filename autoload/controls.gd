@@ -69,6 +69,9 @@ const SAVE_PATH := "user://controls.cfg"
 const MAX_JOYPADS := 8
 ## Stick tilt needed before it counts (and before analog movement starts).
 const STICK_DEADZONE := 0.3
+## Stick tilt from which it's full speed, like a key: many sticks don't
+## reach all the way to 1, and their players would be slower.
+const STICK_FULL_TILT := 0.8
 
 const _BUTTON_NAMES := {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
@@ -230,6 +233,17 @@ func set_pad_profile(device: String, id: String) -> void:
 	_build_device_actions(device)
 	save_profiles()
 	profiles_changed.emit()
+
+
+## The direction held on a device: length 1 for a key, a D-pad button or a
+## stick tilted to STICK_FULL_TILT, less for a stick tilted less.
+func held_direction(device: String) -> Vector2:
+	var held := Input.get_vector(action(device, "left"), action(device, "right"),
+		action(device, "up"), action(device, "down"))
+	if is_joypad(device):
+		# (get_vector goes from 0 at the deadzone to 1 at a full tilt)
+		held = (held / inverse_lerp(STICK_DEADZONE, 1.0, STICK_FULL_TILT)).limit_length(1.0)
+	return held
 
 
 ## The stick that opens a controller's emote wheel and points on it (see
