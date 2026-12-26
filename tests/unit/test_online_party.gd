@@ -112,7 +112,7 @@ func test_players_screen_in_a_party() -> void:
 	assert_eq(rows.size(), 3)
 	assert_true(rows[2].find_children("*", "OptionButton", true, false).is_empty(), "the friend's player can't be edited here")
 	assert_false(rows[0].find_children("*", "OptionButton", true, false).is_empty(), "ours can")
-	assert_true(screen.get_node("%DevicesLabel").text.contains("hosting on port %d" % PORT), screen.get_node("%DevicesLabel").text)
+	assert_true(screen.get_node("%DevicesLabel").text.contains("hosting") and screen.get_node("%DevicesLabel").text.contains(str(PORT)), screen.get_node("%DevicesLabel").text)
 	assert_eq(screen.get_node("%BackButton").text, "Close Lobby")
 	screen._on_back_pressed()
 	assert_not_null(screen.get_node_or_null("LeaveDialog"), "asks before closing the party")

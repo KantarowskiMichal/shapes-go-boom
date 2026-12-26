@@ -340,6 +340,31 @@ func test_a_dropped_client_is_waited_for_and_comes_back() -> void:
 	assert_true(client_game.players[1].is_local(), "and it's ours again")
 
 
+func test_coming_back_to_a_paused_round_its_paused() -> void:
+	assert_true(await _start_round())
+	host_game.handle_request(1, "pause", "Green")
+	_round_data = {}
+	client.simulate_connection_drop()
+	assert_true(await _until(func() -> bool: return not _round_data.is_empty()), "got the round")
+	client_game.free()
+	get_tree().paused = false
+	client_game = GameScene.instantiate()
+	client_game.session = client
+	client_game.round_data = _round_data
+	add_temp(client_game)
+	assert_true(await _until(func() -> bool: return client_game._pause_menu.visible), "paused here too")
+	assert_true(get_tree().paused)
+	assert_eq(client_game._pause_menu.paused_by, "Green")
+
+
+func test_a_round_is_on_until_its_over() -> void:
+	assert_true(await _start_round())
+	assert_true(client_game._sync.is_round_on())
+	client_game.game_over = true
+	assert_false(client_game._sync.is_round_on())
+	client_game.game_over = false
+
+
 func test_continue_without_a_dropped_machine() -> void:
 	assert_true(await _start_round())
 	client.simulate_connection_drop()

@@ -1318,8 +1318,8 @@ msgstr "Szał"
 msgid "Frenzy: no bomb limit"
 msgstr "Szał: bez limitu bomb"
 
-msgid "Friends join with your address. Forward this port (UDP) on your router, or use a tunnel that carries UDP."
-msgstr "Znajomi dołączają przez twój adres. Przekieruj ten port (UDP) na routerze albo użyj tunelu obsługującego UDP."
+msgid "Friends on your network will see it. For others, forward this port (UDP) on your router, or use a tunnel that carries UDP."
+msgstr "Znajomi w twojej sieci sami je zobaczą. Dla pozostałych przekieruj ten port (UDP) na routerze albo użyj tunelu, który przenosi UDP."
 
 msgid "From"
 msgstr "Z"
@@ -4050,3 +4050,30 @@ msgstr "Licencja: %s"
 
 msgid "License texts"
 msgstr "Teksty licencji"
+
+msgid "LOBBIES ON YOUR NETWORK"
+msgstr "LOBBY W TWOJEJ SIECI"
+
+msgid "Looking for lobbies on this Wi-Fi or VPN..."
+msgstr "Szukanie lobby w tej sieci Wi-Fi lub VPN..."
+
+msgid "%s's lobby"
+msgstr "Lobby gracza %s"
+
+msgid "Lobby"
+msgstr "Lobby"
+
+msgid "another game version (%s)"
+msgstr "inna wersja gry (%s)"
+
+msgid "playing a match"
+msgstr "trwa mecz"
+
+msgid "full"
+msgstr "pełne"
+
+msgid "Online lobby  -  hosting at %s  -  %s  -  %s"
+msgstr "Lobby online  -  hostujesz pod adresem %s  -  %s  -  %s"
+
+msgid "Reconnecting"
+msgstr "Ponowne łączenie"

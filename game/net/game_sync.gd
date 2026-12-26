@@ -352,8 +352,13 @@ func _on_machine_returned(old_peer: int, new_peer: int) -> void:
 			player.peer = new_peer
 			player.remote_input.reset()
 	game.wait_for_players(_reason(old_peer), [] as Array[Player], "")
-	session.send_event_to(new_peer, "round", game.round_data_for_rejoin())
+	game.send_round_to(new_peer)
 	# (a machine new to the writer: its first snapshot has everything)
+
+
+## Client: the round is being played (not over).
+func is_round_on() -> bool:
+	return not game.game_over
 
 
 static func _reason(peer: int) -> String:

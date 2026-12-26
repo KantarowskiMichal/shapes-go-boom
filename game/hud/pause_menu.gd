@@ -21,6 +21,8 @@ signal closed
 
 ## Online: Resume asks (resume_requested) instead of closing right away.
 var request_resume := false
+## Who paused (see open).
+var paused_by := ""
 
 
 func _ready() -> void:
@@ -40,7 +42,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Opens the menu and pauses. paused_by: who paused ("" = not known, e.g.
 ## a keyboard several players share).
-func open(paused_by := "") -> void:
+func open(who := "") -> void:
+	paused_by = who
 	if Game.is_watched(self):
 		Audio.play_ui(&"pause_open")
 	_paused_by.text = tr("by %s") % paused_by

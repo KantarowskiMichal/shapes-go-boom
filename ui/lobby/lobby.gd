@@ -345,7 +345,12 @@ func _party_status() -> String:
 	var progress := tr("the host is creating the match") if Net.locked \
 		else tr("everyone is ready") if ready == machines else tr("%d / %d ready") % [ready, machines]
 	if Net.is_hosting():
-		return tr("Online lobby  -  hosting on port %d (UDP)  -  %s  -  %s") % [Net.hosted_port, count, progress]
+		# (its addresses, for friends who don't see it in the list - see LanDiscovery)
+		var addresses := LanDiscovery.own_addresses(IP.get_local_addresses())
+		if addresses.is_empty():
+			return tr("Online lobby  -  hosting on port %d (UDP)  -  %s  -  %s") % [Net.hosted_port, count, progress]
+		return tr("Online lobby  -  hosting at %s  -  %s  -  %s") % [", ".join(addresses.map(
+			func(address: String) -> String: return "%s:%d" % [address, Net.hosted_port])), count, progress]
 	match Net.state:
 		NetSession.State.JOINED:
 			return tr("Online lobby  -  joined %s  -  %s  -  %s") % [Net.joined_address, count, progress]

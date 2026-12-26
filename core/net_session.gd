@@ -49,8 +49,11 @@ extends Node
 ## client tries to reconnect on its own (RECONNECTING) for RECONNECT_TIME.
 ## The host knows it again by its token, gives it its players back
 ## (machine_returned) and the game carries on. If the others choose to go
-## on without it, forget_machine() lets it go for good. Outside a game a
-## machine that leaves is simply gone. A connection is given up on after
+## on without it, forget_machine() lets it go for good. In the lobby it's the
+## same, only nobody waits: its players stay (not ready) for LOBBY_KEEP_TIME,
+## then they're gone. (A phone whose player looks at another app drops out so
+## - hosting, it drops everyone: Android stops the game meanwhile.) A
+## machine that leaves on purpose is simply gone. A connection is given up on after
 ## DROP_TIMEOUT_MS without an answer; shorter hiccups don't disconnect.
 
 ## Bumped whenever what machines send each other changes.
@@ -90,6 +93,8 @@ const DROP_TIMEOUT_MS := 4000
 static var compression := ENetConnection.COMPRESS_NONE
 ## How long a client keeps trying to reconnect (s), and how often.
 const RECONNECT_TIME := 60.0
+## In the lobby: how long a dropped machine's players stay (s).
+const LOBBY_KEEP_TIME := 20.0
 ## ENet's packet throttle (see _configure_connection): how often it's
 ## measured (ms, ENet's default) and how fast it goes up and down (in 32nds).
 const THROTTLE_INTERVAL := 5000
@@ -164,6 +169,9 @@ var _peer_tokens: Dictionary = {}  # peer id -> String
 var in_game := false
 ## Host: dropped machines, by token -> their old machine id.
 var _away: Dictionary = {}
+## Host: those that were ready when they dropped (old machine ids): they are
+## again once they're back.
+var _away_ready: Array[int] = []
 ## Client: our machine id (kept while reconnecting), and until when to try.
 var _my_id := 0
 var _reconnect_until := 0.0
@@ -227,9 +235,9 @@ func is_compatible(remote_protocol: int, remote_version: String) -> bool:
 	return remote_protocol == PROTOCOL_VERSION and remote_version == game_version()
 
 
-## True while hosting or in a party.
+## True while hosting or in a party (or getting back into it).
 func is_online() -> bool:
-	return state == State.HOSTING or state == State.JOINED
+	return state == State.HOSTING or state == State.JOINED or state == State.RECONNECTING
 
 
 ## True if this machine decides what happens: offline, or hosting.
@@ -291,6 +299,7 @@ func forget_machine(peer: int) -> void:
 	for client_token: String in _away.keys():
 		if _away[client_token] == peer:
 			_away.erase(client_token)
+	_away_ready.erase(peer)
 	machine_left.emit(peer)
 	_merge(peer, [] as Array[Dictionary])
 	_owner_left(peer)
@@ -419,6 +428,7 @@ func leave() -> void:
 	_peer_tokens.clear()
 	_queued_events.clear()
 	_away.clear()
+	_away_ready.clear()
 	in_game = false
 	ready_machines.clear()
 	locked = false
@@ -759,6 +769,7 @@ func _event(kind: String, data: Variant) -> void:
 			if round_data.is_empty():
 				return
 			_queued_events.clear()  # a new round: anything older is stale
+			game_listener = null  # (what comes next is for its game, not the one it replaces)
 			round_received.emit(round_data)
 		"party_screen":
 			_queued_events.clear()
@@ -860,9 +871,9 @@ func _on_connection_failed() -> void:
 		_end("Could not reach the host - check the address, and that the host's port is open.")
 
 
-## Client: lost the host. Mid-game, try to get back in; otherwise it's over.
+## Client: lost the host (it didn't say goodbye) - try to get back in.
 func _on_server_disconnected() -> void:
-	if state == State.JOINED and game_listener != null:
+	if state == State.JOINED:
 		_start_reconnecting()
 	elif state == State.RECONNECTING:
 		_retry_reconnect()
@@ -870,7 +881,7 @@ func _on_server_disconnected() -> void:
 		_end("Lost connection to the host.")
 
 
-## Client: the connection dropped mid-game - keep trying to reconnect.
+## Client: the connection dropped - keep trying to reconnect.
 func _start_reconnecting() -> void:
 	_my_id = local_peer_id()
 	_drop_connection()
@@ -942,6 +953,9 @@ func _hello(protocol: int, version: String, client_token: String, slots: Array) 
 				slot["peer"] = sender
 		if old_peer in ready_machines:
 			ready_machines[ready_machines.find(old_peer)] = sender
+		elif old_peer in _away_ready:
+			ready_machines.append(sender)
+		_away_ready.erase(old_peer)
 		_owner_joined(client_token)
 		_welcome.rpc_id(sender)
 		_send_party()
@@ -1043,17 +1057,26 @@ func _turn_away(peer: int, reason: String) -> void:
 			_api.multiplayer_peer.disconnect_peer(peer))
 
 
-## Host: a machine left - its players go too.
+## Host: a machine's connection dropped. Its players are kept, it may come
+## back: mid-game everyone waits for it, in the lobby it has LOBBY_KEEP_TIME.
 func _on_peer_disconnected(peer: int) -> void:
 	if state != State.HOSTING or not _peer_tokens.has(peer):
 		return
 	var client_token: String = _peer_tokens[peer]
 	_peer_tokens.erase(peer)
+	_away[client_token] = peer
 	if in_game:
-		_away[client_token] = peer  # mid-game: keep its players, it may come back
 		machine_lost.emit(peer)
 		return
-	machine_left.emit(peer)
-	_merge(peer, [] as Array[Dictionary])
-	_owner_left(peer)
+	if peer in ready_machines:
+		ready_machines.erase(peer)
+		_away_ready.append(peer)
 	_send_party()
+	get_tree().create_timer(LOBBY_KEEP_TIME, true, false, true).timeout.connect(_let_go.bind(client_token, peer))
+
+
+## Host: a machine that dropped in the lobby had its time to come back.
+## (With a game on by now, that waits for it.)
+func _let_go(client_token: String, peer: int) -> void:
+	if state == State.HOSTING and not in_game and _away.get(client_token) == peer:
+		forget_machine(peer)

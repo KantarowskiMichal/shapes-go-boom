@@ -172,6 +172,35 @@ func test_a_closed_lobby_mid_game_isnt_reconnected_to() -> void:
 	client.game_listener.free()
 
 
+func test_a_connection_dropped_in_the_lobby_comes_back() -> void:
+	assert_true(await _join())
+	client.set_ready(true)
+	assert_true(await _until(func() -> bool: return host.ready_machines.size() == 1))
+	var ended: Array[String] = []
+	client.connection_ended.connect(func(reason: String) -> void: ended.append(reason))
+	client.simulate_connection_drop()
+	assert_eq(client.state, NetSession.State.RECONNECTING)
+	assert_true(client.is_online(), "still in the party")
+	assert_true(await _until(func() -> bool: return client.state == NetSession.State.JOINED), "back in")
+	assert_eq(ended, [])
+	assert_true(await _until(func() -> bool:
+		return client.party.size() == 2 and host.is_ready(client.local_peer_id())), "its players, and ready as before")
+	assert_eq(host.party.size(), 2, "not twice")
+	assert_eq(host.away_machines(), [])
+
+
+func test_one_dropped_in_the_lobby_is_let_go_in_the_end() -> void:
+	assert_true(await _join())
+	var peer := client.local_peer_id()
+	client._drop_connection()  # (and doesn't come back)
+	assert_true(await _until(func() -> bool: return host.away_machines() == [peer]), "kept a while")
+	assert_eq(host.party.size(), 2)
+	assert_false(host.is_ready(peer))
+	host._let_go(client.token, peer)  # its time's up
+	assert_eq(host.party.size(), 1)
+	assert_eq(host.away_machines(), [])
+
+
 func test_hosting_again_right_after_closing() -> void:
 	assert_true(await _join())
 	host.leave()  # still saying goodbye on the port for a moment...

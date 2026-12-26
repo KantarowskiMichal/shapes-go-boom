@@ -511,7 +511,7 @@ func _apply_rejoin_state(state: Dictionary) -> void:
 ## Client: the connection to the host dropped - we're trying to get back in.
 func _on_session_state_changed() -> void:
 	if session.state == NetSession.State.RECONNECTING:
-		_disconnect_overlay.set_button_text("Leave Lobby")
+		_disconnect_overlay.set_reconnecting(true)
 		_disconnect_overlay.open(tr("Lost connection to the host - reconnecting..."))
 
 
@@ -683,12 +683,22 @@ func _starting_pickup(setting: String) -> int:
 # ONLINE ROUND FLOW
 # =============================================================================
 
+## Host: gives `peer` the round as it is now - paused, or waiting for someone,
+## if it is.
+func send_round_to(peer: int) -> void:
+	session.send_event_to(peer, "round", round_data_for_rejoin())
+	if _pause_menu.visible:
+		session.send_event_to(peer, "pause", _pause_menu.paused_by)
+	if _disconnect_overlay.visible:
+		session.send_event_to(peer, "waiting", _disconnect_overlay.get_message())
+
+
 ## Host: a machine asks for something (see GameSync). The host's own asks
 ## come through here too, so everyone sees the same.
 func handle_request(peer: int, kind: String, data: Variant) -> void:
 	if kind == "whole_round":
 		# (their copy of the level isn't ours - see Net._on_round_received)
-		session.send_event_to(peer, "round", round_data_for_rejoin())
+		send_round_to(peer)
 		return
 	if kind == "back_to_party":
 		if peer == session.owner_peer:
@@ -748,7 +758,7 @@ func apply_round_event(kind: String, data: Variant) -> void:
 				if _disconnect_overlay.visible:
 					_close_disconnect_overlay()
 			else:
-				_disconnect_overlay.set_button_text("Continue without them")
+				_disconnect_overlay.set_reconnecting(false)
 				_disconnect_overlay.open(str(data))
 		_:
 			if _sudden_death and kind in SuddenDeath.EVENTS:

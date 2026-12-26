@@ -7,6 +7,9 @@ extends CanvasLayer
 
 signal continue_without_requested
 
+## Whether opening it pauses the game (not in the lobby - see Net).
+var pauses := true
+var _title: Label
 var _message: Label
 var _continue_button: Button
 
@@ -30,11 +33,11 @@ func _ready() -> void:
 	content.add_theme_constant_override("separation", 16)
 	card.add_child(content)
 
-	var title := Label.new()
-	title.theme_type_variation = &"HeaderLabel"
-	title.text = "Waiting for a player"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	content.add_child(title)
+	_title = Label.new()
+	_title.theme_type_variation = &"HeaderLabel"
+	_title.text = "Waiting for a player"
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(_title)
 
 	_message = Label.new()
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -54,14 +57,16 @@ func open(message: String) -> void:
 	_message.text = message
 	if not visible:
 		show()
-		get_tree().paused = true
+		if pauses:
+			get_tree().paused = true
 		_continue_button.grab_focus()
 
 
-## The button's text ("Continue without them", or "Leave Lobby" while we're
-## the ones reconnecting).
-func set_button_text(text: String) -> void:
-	_continue_button.text = text
+## Whether we're the ones who dropped, reconnecting (the button leaves the
+## lobby) - or someone else is missing (it goes on without them).
+func set_reconnecting(on: bool) -> void:
+	_title.text = "Reconnecting" if on else "Waiting for a player"
+	_continue_button.text = "Leave Lobby" if on else "Continue without them"
 
 
 func get_message() -> String:

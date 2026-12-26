@@ -30,6 +30,8 @@ var game: Game
 ## The world's clock - a tick a physics frame.
 var clock: GameClock
 var _world: SubViewport
+## Lets machines on the same networks find the party (see LanDiscovery).
+var _discovery: LanDiscovery
 
 
 func _ready() -> void:
@@ -46,7 +48,12 @@ func _ready() -> void:
 	add_child(session)
 
 
+func _enter_tree() -> void:
+	Platform.keep_wifi_awake(true)  # (a phone hosting: answers at once in the lobby too)
+
+
 func _exit_tree() -> void:
+	Platform.keep_wifi_awake(false)
 	clock.stop()
 
 
@@ -64,13 +71,30 @@ func start(port: int, owner_token := "") -> Error:
 	session.owner_token = owner_token
 	session.request_received.connect(_on_request_received)
 	session.machine_left.connect(func(_peer: int) -> void: _when_everyone_left.call_deferred())
+	_discovery = LanDiscovery.new()
+	_discovery.name = "Discovery"
+	_discovery.about = _about
+	add_child(_discovery)
 	return OK
+
+
+## What machines looking for games are told about this one.
+func _about() -> Dictionary:
+	var host_name := ""
+	for slot in session.party:
+		if slot["peer"] == session.owner_peer and host_name == "":
+			host_name = slot["name"]
+	return { "name": host_name, "port": session.hosted_port, "players": session.party.size(),
+		"locked": session.locked, "protocol": NetSession.PROTOCOL_VERSION, "version": session.game_version() }
 
 
 ## Closes the party (everyone is told) and goes. `now`: hangs up at once,
 ## without waiting for the goodbyes to go out (the port is free right away).
 func stop(now := false) -> void:
 	_end_round()
+	if _discovery:
+		_discovery.queue_free()
+		_discovery = null
 	if now:
 		session.leave_now()
 		queue_free()

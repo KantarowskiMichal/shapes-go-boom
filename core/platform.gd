@@ -60,7 +60,7 @@ static var _wifi_holders := 0
 static var _wifi_lock: Object = null
 
 
-## Online, during a round (see GameSync), `on`: on Android the Wi-Fi doesn't
+## Online, during a round (see GameSync) or hosting (GameServer), `on`: on Android the Wi-Fi doesn't
 ## doze between packets - by itself it naps to save power, and what comes
 ## meanwhile waits for it to wake, in bursts (snapshots late, then several
 ## at once). Asked for by each that needs it, held till none does. Elsewhere
@@ -79,9 +79,7 @@ static func keep_wifi_awake(on: bool) -> void:
 
 
 static func _new_wifi_lock() -> Object:
-	var runtime := Engine.get_singleton("AndroidRuntime")
-	var context: Object = runtime.call("getApplicationContext") if runtime else null
-	var wifi: Object = context.call("getSystemService", "wifi") if context else null
+	var wifi := _wifi_manager()
 	if wifi == null:
 		return null
 	var mode := WIFI_MODE_FULL_LOW_LATENCY if OS.get_version().to_int() >= 10 else WIFI_MODE_FULL_HIGH_PERF
@@ -89,3 +87,33 @@ static func _new_wifi_lock() -> Object:
 	if lock:
 		lock.call("setReferenceCounted", false)
 	return lock
+
+
+# --- Hearing broadcasts (Android) -------------------------------------------------
+
+static var _broadcast_hearers := 0
+static var _multicast_lock: Object = null
+
+
+## Finding games on the network (see LanDiscovery), `on`: on Android the Wi-Fi
+## lets in what's sent to everyone on it - by itself it may drop that, to save
+## power. Asked for and let go of like keep_wifi_awake.
+static func hear_broadcasts(on: bool) -> void:
+	_broadcast_hearers = maxi(_broadcast_hearers + (1 if on else -1), 0)
+	if OS.get_name() != "Android" or not Engine.has_singleton("AndroidRuntime"):
+		return
+	if _broadcast_hearers > 0 and _multicast_lock == null:
+		var wifi := _wifi_manager()
+		_multicast_lock = wifi.call("createMulticastLock", "shapes-go-boom") if wifi else null
+		if _multicast_lock:
+			_multicast_lock.call("setReferenceCounted", false)
+			_multicast_lock.call("acquire")
+	elif _broadcast_hearers == 0 and _multicast_lock != null:
+		_multicast_lock.call("release")
+		_multicast_lock = null
+
+
+static func _wifi_manager() -> Object:
+	var runtime := Engine.get_singleton("AndroidRuntime")
+	var context: Object = runtime.call("getApplicationContext") if runtime else null
+	return context.call("getSystemService", "wifi") if context else null

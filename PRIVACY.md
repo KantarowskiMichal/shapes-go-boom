@@ -1,6 +1,6 @@
 # Privacy policy
 
-Shapes Go Boom, by KantarowskiMichal. Last updated 20 December 2026.
+Shapes Go Boom, by KantarowskiMichal. Last updated 26 December 2026.
 
 ## In short
 
@@ -17,12 +17,15 @@ Online matches connect the players' devices straight to each other, by the addre
 - your characters' names and looks, and your moves;
 - custom levels picked for the match, which the other devices may keep a copy of to play them.
 
+While you host, devices on the same local network or VPN can find your lobby: they see your player's name, how many players are in it, and the game's version. While you're on the Play Online screen, your device looks for lobbies on those networks. None of this is sent to the internet.
+
 As with any direct connection, the other devices can see your IP address. Play online only with people you are happy to share it with.
 
 ## Android permissions
 
 - Internet: for online play.
-- Wake lock: keeps Wi-Fi awake during an online match, so it doesn't lag.
+- Wake lock: keeps Wi-Fi awake while hosting or in an online match, so it doesn't lag.
+- Wi-Fi multicast: finds lobbies on your network, and lets others find yours.
 
 ## Children
 

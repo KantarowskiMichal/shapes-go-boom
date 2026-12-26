@@ -81,10 +81,11 @@ theme_type_variation = &"PrimaryButton"
 text = "Host Lobby"
 
 [node name="HostHint" type="Label" parent="Center/Layout/Cards/HostCard/Content"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
-text = "Friends join with your address. Forward this port (UDP) on your router, or use a tunnel that carries UDP."
+text = "Friends on your network will see it. For others, forward this port (UDP) on your router, or use a tunnel that carries UDP."
 autowrap_mode = 3
 
 [node name="JoinCard" type="PanelContainer" parent="Center/Layout/Cards"]
@@ -113,11 +114,47 @@ theme_type_variation = &"PrimaryButton"
 text = "Join"
 
 [node name="JoinHint" type="Label" parent="Center/Layout/Cards/JoinCard/Content"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 text = "The port can be left out if it's 25565."
 autowrap_mode = 3
+
+[node name="FoundCard" type="PanelContainer" parent="Center/Layout"]
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="Content" type="VBoxContainer" parent="Center/Layout/FoundCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Heading" type="Label" parent="Center/Layout/FoundCard/Content"]
+layout_mode = 2
+theme_type_variation = &"SectionLabel"
+text = "LOBBIES ON YOUR NETWORK"
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Layout/FoundCard/Content"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Center/Layout/FoundCard/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="FoundNone" type="Label" parent="Center/Layout/FoundCard/Content/Scroll/List"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Looking for lobbies on this Wi-Fi or VPN..."
+autowrap_mode = 3
+
+[node name="FoundList" type="VBoxContainer" parent="Center/Layout/FoundCard/Content/Scroll/List"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
 
 [node name="Status" type="Label" parent="Center/Layout"]
 unique_name_in_owner = true

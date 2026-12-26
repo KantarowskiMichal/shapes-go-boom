@@ -26,6 +26,9 @@ var _own_match_settings: Dictionary = {}
 var local_server: GameServer = null
 ## One we stopped, still saying goodbye (it holds the port until it's done).
 var _closing_server: GameServer = null
+## Outside a game (that has its own): we lost the host, and are trying to
+## get back in.
+var _reconnecting: DisconnectOverlay = null
 
 
 func _ready() -> void:
@@ -37,6 +40,29 @@ func _ready() -> void:
 	party_screen_requested.connect(_on_party_screen_requested)
 	# The Lobby autoload comes after this one.
 	_watch_lobby.call_deferred()
+
+
+## On a phone, the player went to another app (or locked the screen): the game
+## stops till they're back. In a round, everyone's is paused first - or it
+## would go on without them, and hosting, start again the moment they're back.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		_pause_before_we_stop()
+
+
+func _pause_before_we_stop() -> void:
+	if state != State.JOINED or game_listener == null or not game_listener.has_method("is_round_on") \
+			or not game_listener.is_round_on():
+		return
+	var who := ""
+	for i in Lobby.players.size():
+		if who == "" and Lobby.is_local(i):
+			who = Lobby.display_name(i)
+	send_request("pause", who)
+	flush()  # (nothing goes out once we've stopped)
+	if local_server:
+		local_server.session.poll()  # (the pause, on to the others)
+		local_server.session.flush()
 
 
 ## Hosts a party on `port`: runs its GameServer here and joins it like
@@ -137,11 +163,27 @@ func _on_connection_ended(reason: String) -> void:
 
 ## Left the party: back to just our players (and our own match rules).
 func _on_state_changed() -> void:
+	_show_reconnecting(state == State.RECONNECTING and game_listener == null)
 	if state == State.OFFLINE or state == State.JOINED:
 		_copy_party_to_lobby()
 	if state == State.OFFLINE:
 		_restore_own_match_settings()
 		MatchState.end()  # a match in the party ends with it
+
+
+func _show_reconnecting(on: bool) -> void:
+	if on and _reconnecting == null:
+		_reconnecting = DisconnectOverlay.new()
+		_reconnecting.pauses = false
+		add_child(_reconnecting)
+		_reconnecting.set_reconnecting(true)
+		_reconnecting.open(tr("Lost connection to the host - reconnecting..."))
+		_reconnecting.continue_without_requested.connect(func() -> void:
+			leave()
+			SceneRouter.goto_online())
+	elif not on and _reconnecting:
+		_reconnecting.queue_free()
+		_reconnecting = null
 
 
 # =============================================================================
