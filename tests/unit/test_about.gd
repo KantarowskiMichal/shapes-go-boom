@@ -65,3 +65,13 @@ func test_the_main_menu_opens_about_on_phones_too() -> void:
 	assert_true(menu.get_node("%AboutButton").visible)
 	Audio.stop_music(false)  # the menu's music - stopped a frame before the end
 	await get_tree().process_frame
+
+
+func test_the_main_menu_fits_on_a_phone() -> void:
+	Platform.simulated = true
+	var menu: Control = add_temp(MainMenuScene.instantiate())
+	Platform.simulated = false
+	await wait_seconds(0.1)
+	var layout: Control = menu.get_node("Center/Layout")
+	var room := 720.0 / Platform.PHONE_UI_SCALE - 56.0  # (the room above the hint at the bottom)
+	assert_true(layout.get_combined_minimum_size().y <= room, "%s of %s" % [layout.get_combined_minimum_size().y, room])

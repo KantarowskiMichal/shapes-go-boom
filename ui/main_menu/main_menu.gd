@@ -5,7 +5,8 @@ extends Control
 ## Local Play and Online Play both start on the Players screen: local with
 ## the remembered players, online with this machine's players for the party.
 ## A phone or tablet has local play too (against bots - see Bots), but no
-## level editor (the Levels screen is for making levels) - see Platform.
+## level editor (the Levels screen is for making levels) - see Platform. Its
+## screen is low, so the buttons are in two columns there.
 
 @onready var _local_play_button: Button = %LocalPlayButton
 @onready var _online_play_button: Button = %OnlinePlayButton
@@ -39,6 +40,23 @@ func _ready() -> void:
 	# Quitting is the window manager's job on the web.
 	_quit_button.visible = OS.get_name() != "Web"
 	_levels_button.visible = not Platform.is_mobile()
+	if Platform.is_mobile():
+		_use_two_columns()
 
 	_local_play_button.grab_focus()
 	Audio.play_music(&"menu")  # the game starts here, without SceneRouter
+
+
+func _use_two_columns() -> void:
+	var column := _local_play_button.get_parent()
+	var grid := GridContainer.new()
+	grid.name = "Grid"
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 10)
+	var buttons := column.get_children()
+	column.add_child(grid)
+	for button: Button in buttons:
+		button.reparent(grid)
+		button.custom_minimum_size.x = 280
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL

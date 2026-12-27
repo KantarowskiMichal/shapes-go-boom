@@ -40,6 +40,9 @@ const TOUCH_SLACK := 14.0
 const PAUSE_AT := Vector2(56.0, 56.0)
 const PAUSE_RADIUS := 28.0
 
+## Everything's drawn this see-through, on top of its own color's: the arena
+## has to show under it.
+const OPACITY := 0.5
 const FILL := Color(0.05, 0.06, 0.1, 0.35)
 const FILL_PRESSED := Color(1.0, 1.0, 1.0, 0.3)
 const RIM := Color(1.0, 1.0, 1.0, 0.35)
@@ -76,6 +79,7 @@ var _drawn_top := 0.0
 func _init() -> void:
 	layer = 6  # over the arena, the HUD and the countdown; under the results and the pause menu
 	_unit = 1.0 / Platform.ui_scale()
+	_canvas.modulate.a = OPACITY
 	add_child(_canvas)
 	_canvas.draw.connect(_draw_controls)
 
@@ -274,8 +278,8 @@ func _draw_controls() -> void:
 	# The stick: resting near its corner, faintly - or under the thumb.
 	if _stick_finger < 0:
 		var rest := _from_corner(STICK_REST, true)
-		_canvas.draw_arc(rest, STICK_RADIUS * u, 0.0, TAU, 48, Color(1, 1, 1, 0.15), 3.0 * u, true)
-		_canvas.draw_circle(rest, KNOB_RADIUS * u, Color(1, 1, 1, 0.12))
+		_canvas.draw_arc(rest, STICK_RADIUS * u, 0.0, TAU, 48, Color(1, 1, 1, 0.25), 3.0 * u, true)
+		_canvas.draw_circle(rest, KNOB_RADIUS * u, Color(1, 1, 1, 0.18))
 	else:
 		_canvas.draw_circle(_stick_middle, STICK_RADIUS * u, FILL)
 		_canvas.draw_arc(_stick_middle, STICK_RADIUS * u, 0.0, TAU, 48, RIM, 3.0 * u, true)
