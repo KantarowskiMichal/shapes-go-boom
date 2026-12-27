@@ -83,6 +83,15 @@ func test_a_touchscreen_player_is_remembered() -> void:
 	assert_eq(Lobby.players[0]["device"], Controls.TOUCH)
 
 
+func test_a_phones_local_play_is_against_a_bot() -> void:
+	Platform.simulated = true
+	Lobby.reset_to_default()
+	assert_eq(Lobby.player_count(), 2)
+	assert_eq(Lobby.players[0]["device"], Controls.TOUCH)
+	assert_true(Lobby.is_bot(1))
+	assert_true(Lobby.can_start())
+
+
 # --- The stick ----------------------------------------------------------------------
 
 func test_the_stick_comes_up_where_the_thumb_does() -> void:
@@ -205,7 +214,7 @@ func test_the_pause_button_pauses_the_game() -> void:
 
 # --- What a phone leaves out --------------------------------------------------------
 
-func test_a_phone_has_no_local_play_or_level_editor() -> void:
+func test_a_phone_has_no_level_editor() -> void:
 	var menu: Control = add_temp(MainMenuScene.instantiate())
 	assert_true(menu.get_node("%LocalPlayButton").visible)
 	assert_true(menu.get_node("%LevelsButton").visible)
@@ -213,7 +222,7 @@ func test_a_phone_has_no_local_play_or_level_editor() -> void:
 	menu.free()
 	Platform.simulated = true
 	menu = add_temp(MainMenuScene.instantiate())
-	assert_false(menu.get_node("%LocalPlayButton").visible)
+	assert_true(menu.get_node("%LocalPlayButton").visible, "against bots")
 	assert_false(menu.get_node("%LevelsButton").visible)
 	assert_true(menu.get_node("%OnlinePlayButton").visible)
 	Audio.stop_music(false)  # the menu's music - stopped a frame before the end

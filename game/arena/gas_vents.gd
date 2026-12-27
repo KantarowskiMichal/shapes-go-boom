@@ -58,6 +58,14 @@ func has(pos: Vector2i) -> bool:
 	return _vents.has(pos)
 
 
+## A gas vent working now fills `cell` sooner or later.
+func fills(cell: Vector2i) -> bool:
+	for pos: Vector2i in _vents:
+		if _vents[pos]["area"].has(cell) and not arena.wiring.is_switched_off(pos):
+			return true
+	return false
+
+
 ## The round is on: gas vents start puffing.
 func start() -> void:
 	running = true

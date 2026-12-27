@@ -467,6 +467,16 @@ func _enter_cell(from: Vector2i, cell: Vector2i) -> void:
 # KICKING (sliding along the ground)
 # =============================================================================
 
+## The way it's sliding (kicked, or off an arrow) - ZERO if it isn't.
+func slide_direction() -> Vector2i:
+	return _move_direction
+
+
+## In the air (thrown): the way it flies, times the tiles still to go.
+func flight_left() -> Vector2i:
+	return _fly_direction * _fly_tiles_remaining if is_flying else Vector2i.ZERO
+
+
 ## Starts sliding one tile per bomb_move_delay until blocked.
 ## (`max_tiles`: the most it slides - 0, until something stops it.)
 func start_moving(direction: Vector2i, arena: Arena, max_tiles := 0) -> void:

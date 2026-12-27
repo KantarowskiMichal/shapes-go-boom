@@ -207,7 +207,7 @@ var _sim_number := 0
 
 ## Where the player's controls come from instead of this machine's keyboard
 ## or controller, if set: returns a PlayerInput each frame (a bot's - see
-## tools/net_play.gd).
+## BotBrain, tools/net_play.gd).
 var controller := Callable()
 
 ## Input device id, e.g. "kb_wasd" or "joy0" (see Controls).
@@ -455,13 +455,14 @@ func _process(delta: float) -> void:
 		var waiting := _body_holds_still()
 		# (another machine's command is a tick's worth, whatever this frame's
 		# length: its machine showed it so - see predict)
-		var command_delta := delta if is_local() else 1.0 / Engine.physics_ticks_per_second
+		var own := is_local() or controller.is_valid()  # (a bot's played here)
+		var command_delta := delta if own else 1.0 / Engine.physics_ticks_per_second
 		var taken := _take_controls()
 		for controls in taken:
 			_use_controls(controls, waiting, command_delta)
 			if not is_alive:
 				return
-		if taken.is_empty() and not is_local():
+		if taken.is_empty() and not own:
 			_guess_step(waiting, command_delta)
 		items.update(delta)
 
@@ -1759,7 +1760,7 @@ func _device_pressed(action_name: String) -> bool:
 ## due (see InputQueue) - after a guess, from where it began: they go in its
 ## place (unless something else has moved them since - then the guess stands).
 func _take_controls() -> Array[PlayerInput]:
-	if not is_local():
+	if not is_local() and not controller.is_valid():
 		if remote_input.guessed > 0 and remote_input.waiting() > 0:
 			if is_alive and position == _guessed_to:
 				_restore_movement_state(_before_guess)

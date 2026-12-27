@@ -137,3 +137,8 @@ func _draw_face() -> void:
 		grin.append(Vector2(cos(a) * SIZE * 0.17, SIZE * 0.1 + sin(a) * SIZE * 0.1))
 	draw_colored_polygon(grin, MOUTH)
 	draw_polyline(grin, PUPIL, 1.5, true)
+
+
+## The tile it's on its way down to.
+func target() -> Vector2i:
+	return _target

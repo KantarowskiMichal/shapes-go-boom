@@ -68,6 +68,15 @@ func is_up(pos: Vector2i) -> bool:
 	return _bridges.has(pos) and _bridges[pos]["up"]
 
 
+## Seconds till the bridge at `pos` goes, if it's on its way (INF: it stays
+## while nobody steps on it).
+func time_up(pos: Vector2i) -> float:
+	if not is_up(pos):
+		return 0.0
+	var bridge: Dictionary = _bridges[pos]
+	return bridge["left"] if bridge["left"] >= 0.0 and not bridge.get("paused", false) else INF
+
+
 ## The bridge's tile node at `pos` (null: none there).
 func tile_at(pos: Vector2i) -> BridgeTile:
 	return _bridges[pos]["node"] if _bridges.has(pos) else null

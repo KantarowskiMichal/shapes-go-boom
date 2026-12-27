@@ -281,6 +281,29 @@ func _catch(player: Player, from: Vector2) -> void:
 	arena.kill_player(player, away.normalized() if away.length() > 0.1 else Vector2.ZERO)
 
 
+# --- What there is to run from (for bots - see BotSight) -------------------------
+
+## What kills whoever it touches: [[where (arena px), how near is too near
+## (tiles)], ...].
+func threats() -> Array:
+	var result := []
+	if _snail:
+		result.append([_snail.position, 2.5])
+	for beam in _lasers:
+		result.append([beam.position, 2.5])
+	return result
+
+
+## The tile about to fall into the void (NO_EXIT: none).
+func next_void() -> Vector2i:
+	return _bouncer.target() if _bouncer else Arena.NO_EXIT
+
+
+## Tag: the player who's safe when time's up (0: we're not playing it).
+func tag_free_id() -> int:
+	return _tag.free_id if _tag else 0
+
+
 # =============================================================================
 # BOMBS AND MISSILES FROM THE SKY
 # =============================================================================

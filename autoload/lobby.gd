@@ -24,6 +24,10 @@ extends Node
 ## play as guests (Characters.GUEST: no name - they're called by their
 ## color, e.g. "Green" - and a plain outfit). Shapes and outfits can repeat.
 ## Player i (0-based) gets player id i + 1.
+##
+## Bots (see Bots) are players of this machine whose "device" is a bot skill
+## - any number can have the same one - with a name and an outfit of their
+## own, no character. At least one player has to be a person (can_start).
 
 ## Emitted whenever the player list changes.
 signal changed
@@ -67,9 +71,15 @@ func use_online_players() -> void:
 	changed.emit()
 
 
-## Two keyboard players, like the original game (local play).
+## Two keyboard players, like the original game (local play) - on a phone or
+## tablet, one on the touchscreen and a bot.
 func reset_to_default() -> void:
 	online_setup = false
+	if Platform.is_mobile():
+		players = []
+		players = [_slot(_first_free_device(), 0)]
+		add_bot()
+		return
 	players = [
 		_slot("kb_arrows", 0),
 		_slot("kb_wasd", 1),
@@ -90,6 +100,28 @@ func add_player() -> bool:
 	players.append(_slot(_first_free_device(), _first_free_model(), _first_free_character()))
 	changed.emit()
 	return true
+
+
+## Adds a bot (see Bots), with the first free color. Returns false if the
+## lobby is full.
+func add_bot(skill := Bots.NORMAL) -> bool:
+	if players.size() >= MAX_PLAYERS:
+		return false
+	var slot := _slot(skill, _first_free_model())
+	slot["name"] = Bots.free_name(players)
+	slot["outfit"] = Bots.random_outfit()
+	players.append(slot)
+	changed.emit()
+	return true
+
+
+func is_bot(index: int) -> bool:
+	return Bots.is_bot_slot(players[index])
+
+
+## How many of the players are people.
+func people_count() -> int:
+	return players.filter(func(slot: Dictionary) -> bool: return not Bots.is_bot_slot(slot)).size()
 
 
 func remove_player(index: int) -> void:
@@ -146,7 +178,7 @@ func is_character_taken(id: String, except_index: int = -1) -> bool:
 func _refresh_characters() -> void:
 	var any := false
 	for i in players.size():
-		if not is_local(i):
+		if not is_local(i) or is_bot(i):
 			continue
 		var id: String = players[i].get("character", Characters.GUEST)
 		if id != Characters.GUEST and Characters.find(id).is_empty():
@@ -165,7 +197,7 @@ func _drop_deleted_keyboards() -> void:
 	var any := false
 	for i in players.size():
 		var device: String = players[i]["device"]
-		if _is_own(i) and device != NO_DEVICE and not Controls.is_joypad(device) and not Controls.is_keyboard(device) \
+		if _is_own(i) and device != NO_DEVICE and not is_bot(i) and not Controls.is_joypad(device) and not Controls.is_keyboard(device) \
 				and not Controls.is_touch(device):
 			players[i]["device"] = NO_DEVICE
 			any = true
@@ -184,7 +216,7 @@ func keyboard_clashes() -> Array:
 	var clashes := []
 	for a in players.size():
 		for b in range(a + 1, players.size()):
-			if not _is_own(a) or not _is_own(b):
+			if not _is_own(a) or not _is_own(b) or is_bot(a) or is_bot(b):
 				continue
 			var keys := Controls.shared_keys(players[a]["device"], players[b]["device"])
 			if not keys.is_empty():
@@ -207,10 +239,10 @@ static func clean_name(player_name: String) -> String:
 
 
 ## True if a player other than except_index on the same machine uses the
-## device ("not selected" is never taken). `peer`: the machine (default:
+## device ("not selected" is never taken, nor a bot's). `peer`: the machine (default:
 ## the one of except_index, or this one).
 func is_device_taken(device: String, except_index: int = -1, peer: int = -1) -> bool:
-	if device == NO_DEVICE:
+	if device == NO_DEVICE or Bots.is_bot(device):
 		return false
 	if peer < 0:
 		peer = players[except_index]["peer"] if except_index >= 0 else Net.local_peer_id()
@@ -235,7 +267,7 @@ func players_without_device() -> Array[int]:
 	var missing: Array[int] = []
 	for i in players.size():
 		var device: String = players[i]["device"]
-		if is_local(i) and device != NO_DEVICE and not Controls.is_available(device):
+		if is_local(i) and device != NO_DEVICE and not is_bot(i) and not Controls.is_available(device):
 			missing.append(i)
 	return missing
 
@@ -245,11 +277,13 @@ func is_local(index: int) -> bool:
 	return players[index]["peer"] == Net.local_peer_id()
 
 
-## Every player plays on a machine of their own (online, one each): no
-## screen is shared - what extra large levels need (LevelData.extra_large).
+## Every player plays on a machine of their own (online, one each; bots don't
+## need a screen): no screen is shared - what extra large levels need (LevelData.extra_large).
 func each_on_own_machine() -> bool:
 	var peers := {}
 	for slot in players:
+		if Bots.is_bot_slot(slot):
+			continue
 		if peers.has(slot["peer"]):
 			return false
 		peers[slot["peer"]] = true
@@ -276,10 +310,10 @@ func remove_unassigned_players() -> void:
 		changed.emit()
 
 
-## Enough players, every one with a device and a model, and every device
-## working.
+## Enough players, a person among them, every one with a device and a model,
+## and every device working.
 func can_start() -> bool:
-	return players.size() >= MIN_PLAYERS and unassigned_players().is_empty() \
+	return players.size() >= MIN_PLAYERS and people_count() > 0 and unassigned_players().is_empty() \
 		and players_without_device().is_empty()
 
 
@@ -294,8 +328,9 @@ func save_lobby(path: String = SAVE_PATH) -> Error:
 		if is_local(i):
 			var slot: Dictionary = players[i].duplicate()
 			slot.erase("peer")  # whichever machine id this one has next time
-			slot.erase("name")  # (the character's - it may be renamed by next time)
-			slot.erase("outfit")
+			if not is_bot(i):
+				slot.erase("name")  # (the character's - it may be renamed by next time)
+				slot.erase("outfit")
 			local.append(slot)
 	cfg.set_value("lobby", "players", local)
 	return cfg.save(path)
@@ -314,15 +349,20 @@ func load_lobby(path: String = SAVE_PATH) -> void:
 		var device: String = entry.get("device", "")
 		var model: int = entry.get("model", -1)
 		var valid_device := device == NO_DEVICE or Controls.is_keyboard(device) or Controls.is_joypad(device) \
-			or Controls.is_touch(device)
+			or Controls.is_touch(device) or Bots.is_bot(device)
 		var duplicate := loaded.any(func(p: Dictionary) -> bool:
-			return (device != NO_DEVICE and p["device"] == device) or (model != NO_MODEL and p["model"] == model))
+			return (device != NO_DEVICE and not Bots.is_bot(device) and p["device"] == device) or (model != NO_MODEL and p["model"] == model))
 		var character: Variant = entry.get("character", Characters.GUEST)
 		if not character is String or Characters.find(character).is_empty() \
 				or loaded.any(func(p: Dictionary) -> bool: return p["character"] == character):
 			character = Characters.GUEST
 		if valid_device and model >= NO_MODEL and model < PlayerModels.count() and not duplicate:
-			loaded.append(_slot(device, model, character))
+			var slot := _slot(device, model, character)
+			if Bots.is_bot(device):
+				slot["character"] = Characters.GUEST
+				slot["name"] = Bots.free_name(loaded)
+				slot["outfit"] = Cosmetics.clean(entry.get("outfit"))
+			loaded.append(slot)
 	if not loaded.is_empty():
 		players = loaded
 		changed.emit()

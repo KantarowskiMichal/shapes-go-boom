@@ -15,6 +15,9 @@ var _decoys: Array[Decoy] = []
 var _early_decoys := EarlyRecords.new()
 ## Decoys' ids (see SnapshotCodec): 1 to 65535, then round again.
 var _next_decoy_id := 1
+## Host: where orbital strikes are about to come down (the missiles aren't
+## out yet).
+var strikes_coming: Array[Vector2i] = []
 ## Portal pairs: the pads of each (an id -> cells), for taking them away.
 var _portals: Dictionary = {}  # int -> Array[Vector2i]
 
@@ -271,10 +274,12 @@ func _throw_curse(data: Dictionary) -> void:
 ## item_orbital_missiles missiles rain down round `cell` - each one's
 ## crosshair shows item_orbital_warning first, item_orbital_stagger apart.
 func orbital(cell: Vector2i) -> void:
+	strikes_coming.append(cell)
 	var data := { "cell": cell, "radius": GameSettings.item_orbital_radius, "delay": GameSettings.item_orbital_delay }
 	_show_orbital(data)
 	arena.report("orbital", data)
 	GameClock.timer(self, maxf(GameSettings.item_orbital_delay, 0.001)).timeout.connect(func() -> void:
+		strikes_coming.erase(cell)
 		var spots := _orbital_spots(cell)
 		for i in GameSettings.item_orbital_missiles:
 			if spots.is_empty():

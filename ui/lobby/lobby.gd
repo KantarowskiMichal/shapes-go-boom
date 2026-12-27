@@ -16,6 +16,9 @@ extends Control
 ## so two players can swap without shuffling everyone. Leaving the screen
 ## with someone still "not selected" asks first, and removes them.
 ##
+## Bots (see Bots) get a row too, with how good they are instead of a
+## device and a character. Online, the host adds them.
+##
 ## In an online party it shows everyone's players: this machine's can be
 ## edited as usual, other machines' are shown (labelled with their machine).
 ## Only the host sets the match rules and starts the match; leaving asks
@@ -30,6 +33,7 @@ extends Control
 @onready var _devices_label: Label = %DevicesLabel
 @onready var _problem_label: Label = %ProblemLabel
 @onready var _add_button: Button = %AddButton
+@onready var _add_bot_button: Button = %AddBotButton
 @onready var _title: Label = %Title
 @onready var _back_button: Button = %BackButton
 @onready var _match_settings_button: Button = %MatchSettingsButton
@@ -59,6 +63,8 @@ func _ready() -> void:
 	Controls.devices_changed.connect(_queue_rebuild)
 	Controls.profiles_changed.connect(_queue_rebuild)
 	_add_button.pressed.connect(_on_add_pressed)
+	_add_bot_button.pressed.connect(func() -> void:
+		Audio.play_ui(&"ui_join" if Lobby.add_bot() else &"ui_error"))
 	_back_button.pressed.connect(_on_back_pressed)
 	_continue_button.pressed.connect(_on_continue_pressed)
 	_ready_button.toggled.connect(func(on: bool) -> void:
@@ -160,11 +166,24 @@ func _build_row(index: int) -> Control:
 
 	row.add_child(_build_preview(slot))
 	row.add_child(_build_model_option(index, slot["model"]))
+	if Lobby.is_bot(index):
+		var bot_name := Label.new()
+		bot_name.text = slot["name"]
+		bot_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(bot_name)
+		row.add_child(_build_skill_option(index, slot["device"]))
+		row.add_child(_build_remove_button(index))
+		return panel
 	row.add_child(_build_device_option(index, slot["device"]))
 	if Controls.is_joypad(slot["device"]):
 		row.add_child(_build_pad_profile_option(index, slot["device"]))
 	row.add_child(_build_character_option(index, slot.get("character", Characters.GUEST)))
 
+	row.add_child(_build_remove_button(index))
+	return panel
+
+
+func _build_remove_button(index: int) -> Button:
 	var remove_button := Button.new()
 	remove_button.text = "Remove"
 	remove_button.theme_type_variation = &"DangerButton"
@@ -173,8 +192,20 @@ func _build_row(index: int) -> Control:
 		Audio.play_ui(&"ui_leave")
 		Lobby.remove_player(index))
 	remove_button.set_meta("focus_key", "remove_%d" % index)
-	row.add_child(remove_button)
-	return panel
+	return remove_button
+
+
+## How good a bot is.
+func _build_skill_option(index: int, current: String) -> OptionButton:
+	var option := OptionButton.new()
+	option.custom_minimum_size.x = 190
+	for skill in Bots.DEVICES:
+		option.add_item(Bots.skill_name(skill))
+	option.select(Bots.DEVICES.find(current))
+	option.item_selected.connect(func(item: int) -> void:
+		Lobby.set_device(index, Bots.DEVICES[item]))
+	option.set_meta("focus_key", "skill_%d" % index)
+	return option
 
 
 ## Another machine's player: shown, not edited here.
@@ -204,9 +235,12 @@ func _build_remote_row(index: int) -> Control:
 
 	var machine := Label.new()
 	machine.theme_type_variation = &"MutedLabel"
-	machine.text = _machine_name(slot["peer"])
+	machine.text = tr("Bot  -  %s") % tr(Bots.skill_name(slot["device"])) if Lobby.is_bot(index) \
+		else _machine_name(slot["peer"])
 	machine.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(machine)
+	if Lobby.is_bot(index):
+		return panel  # (always ready)
 
 	var ready_label := Label.new()
 	ready_label.text = "Ready" if Net.is_ready(slot["peer"]) else "Not ready"
@@ -387,10 +421,15 @@ func _update_footer() -> void:
 	_add_button.text = tr("Lobby full  (%d players)") % Lobby.MAX_PLAYERS if full \
 		else tr("+  Add Player  (%d / %d)") % [Lobby.player_count(), Lobby.MAX_PLAYERS]
 
+	_add_bot_button.visible = not online or Net.is_owner()
+	_add_bot_button.disabled = _add_button.disabled
+
 	var missing := Lobby.players_without_device()
 	var unassigned := Lobby.unassigned_players()
 	if Lobby.player_count() < Lobby.MIN_PLAYERS:
 		_problem_label.text = tr("At least %d players are needed to play.") % Lobby.MIN_PLAYERS
+	elif Lobby.people_count() == 0:
+		_problem_label.text = "Bots can't play by themselves - add a player."
 	elif not unassigned.is_empty():
 		_problem_label.text = tr("%s selected - pick one, or remove the player.") % _missing_choices(unassigned[0])
 	elif not missing.is_empty():

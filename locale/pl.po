@@ -4077,3 +4077,21 @@ msgstr "Lobby online  -  hostujesz pod adresem %s  -  %s  -  %s"
 
 msgid "Reconnecting"
 msgstr "Ponowne łączenie"
+
+msgid "+  Add Bot"
+msgstr "+  Dodaj bota"
+
+msgid "Easy"
+msgstr "Łatwy"
+
+msgid "Normal"
+msgstr "Normalny"
+
+msgid "Hard"
+msgstr "Trudny"
+
+msgid "Bot  -  %s"
+msgstr "Bot  -  %s"
+
+msgid "Bots can't play by themselves - add a player."
+msgstr "Boty nie mogą grać same - dodaj gracza."

@@ -76,10 +76,22 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
-[node name="AddButton" type="Button" parent="Margin/Layout/Center/Card/Content"]
+[node name="AddButtons" type="HBoxContainer" parent="Margin/Layout/Center/Card/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="AddButton" type="Button" parent="Margin/Layout/Center/Card/Content/AddButtons"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
 text = "+  Add Player"
+
+[node name="AddBotButton" type="Button" parent="Margin/Layout/Center/Card/Content/AddButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "+  Add Bot"
 
 [node name="ProblemLabel" type="Label" parent="Margin/Layout/Center/Card/Content"]
 unique_name_in_owner = true

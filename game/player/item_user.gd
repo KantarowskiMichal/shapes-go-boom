@@ -127,6 +127,11 @@ func is_busy() -> bool:
 	return holds_still() or is_instance_valid(_remote_bomb) or _first_portal.x >= 0
 
 
+## Their remote bomb out there (null: none).
+func remote_bomb() -> Bomb:
+	return _remote_bomb if is_instance_valid(_remote_bomb) and not _remote_bomb.has_exploded() else null
+
+
 ## Used: one use fewer - with none left it's gone, and the next one waiting
 ## is held.
 func _done() -> void:

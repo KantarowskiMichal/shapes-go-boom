@@ -180,6 +180,8 @@ func _ready() -> void:
 	if MatchState.active:
 		_score_hud.refresh(players)
 	_setup_sudden_death()
+	if not is_client():
+		_add_bot_brains()
 	# Again once the HUD at the top has its size (see _hud_top), and whenever
 	# the window changes shape.
 	camera.fit.call_deferred()
@@ -311,10 +313,11 @@ func _party() -> Array:
 ## each corner - each "on a machine of its own" that sends nothing, so they
 ## stand still and the camera still follows the player (see GameCamera.follows_players).
 static func large_test_party() -> Array:
-	var party: Array = [Lobby.players[0]]
+	var first := maxi(Lobby.players.find_custom(func(slot: Dictionary) -> bool: return not Bots.is_bot_slot(slot)), 0)
+	var party: Array = [Lobby.players[first]]
 	var model := 0
 	for i in TestLevel.LARGE_DUMMIES.size():
-		while model == Lobby.players[0]["model"]:
+		while model == party[0]["model"]:
 			model += 1
 		party.append({ "peer": DUMMY_PEER + i, "device": Lobby.NO_DEVICE, "model": model % PlayerModels.count(),
 			"name": "Dummy %d" % (i + 1) })
@@ -571,7 +574,7 @@ func _spawn_player(index: int, slot: Dictionary, cell: Vector2i) -> void:
 	var player: Player = PlayerScene.instantiate()
 	player.player_id = index + 1
 	player.device = slot["device"]
-	player.peer = slot.get("peer", Net.HOST_PEER)
+	player.peer = Bots.peer_of(index) if Bots.is_bot(player.device) else slot.get("peer", Net.HOST_PEER)
 	player.session = session
 	player.replicated = is_client()
 	player.custom_name = slot.get("name", "")
@@ -588,6 +591,17 @@ func _spawn_player(index: int, slot: Dictionary, cell: Vector2i) -> void:
 
 	_arena.register_player(player)
 	players.append(player)
+
+
+## Where the round is decided: every bot gets its brain (see BotBrain).
+func _add_bot_brains() -> void:
+	var sight := BotSight.new(_arena, func() -> SuddenDeath: return _sudden_death)
+	for player in players:
+		if Bots.is_bot(player.device):
+			var brain := BotBrain.new()
+			brain.name = "BotBrain%d" % player.get_player_id()
+			brain.setup(player, sight)
+			add_child(brain)
 
 
 ## How far down the screen the HUD at the top reaches (the match score bar,

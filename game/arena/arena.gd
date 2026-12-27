@@ -377,6 +377,7 @@ func _add_clone(source: Player, cell: Vector2i, id: int) -> Player:
 	body.clone_of = original
 	body.device = original.device
 	body.peer = original.peer
+	body.controller = original.controller
 	body.session = original.session
 	body.replicated = original.replicated
 	body.custom_name = original.custom_name
@@ -1160,6 +1161,21 @@ func launch_bomb(bomb: Bomb, pos: Vector2i) -> void:
 	_track_bomb_movement(bomb)
 	show_launch(pos)
 	bomb.lob_to(target, self)
+
+
+## The tiles on fire now.
+func burning_cells() -> Array:
+	return _burning_cells.keys()
+
+
+## The tiles lightning is about to strike: cell -> true.
+func storm_targets() -> Dictionary:
+	return _storm_targets
+
+
+## Where bombs shot up are coming down: cell -> the Bomb.
+func lob_landings() -> Dictionary:
+	return _lob_landings
 
 
 ## Host: the bomb at `pos` shot up in a high lob (as from a launcher), over

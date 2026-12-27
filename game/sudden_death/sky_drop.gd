@@ -60,6 +60,15 @@ func _ready() -> void:
 	Arena.play_sound_everywhere_in(Arena.of(self), &"sky_target")
 
 
+## Seconds till it lands (0: it has).
+func time_left() -> float:
+	return 0.0 if _landed else maxf(warning - _time, 0.0)
+
+
+func has_landed() -> bool:
+	return _landed or _cancelled
+
+
 ## The round is over: the crosshair fades and nothing lands.
 func cancel() -> void:
 	_cancelled = true
