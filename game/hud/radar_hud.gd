@@ -4,8 +4,10 @@ extends CanvasLayer
 ## it working, an arrow at the edge of the screen points to each player still
 ## in who's off it, in their color - nearer ones bigger. Radar or not, a
 ## player's own clones (Player.clones) off the screen get arrows too. (Players on the
-## screen need no arrow - so it only shows anything on extra large levels,
-## where the camera follows - see Game.follows_players.)
+## screen need no arrow - so it only shows anything where the camera follows -
+## see GameCamera.follows_players.) Zoomed in on a level the others see whole
+## (GameCamera.zoomed_in), everyone gets an arrow without the radar: where
+## they are is no secret there.
 
 ## Gap between the arrows and the screen's edge (px).
 const MARGIN := 30.0
@@ -20,6 +22,8 @@ var players: Array[Player] = []
 ## How far down the screen the HUD at the top reaches (screen px) - the
 ## arrows stay below it. Returns a float.
 var top_of_room: Callable = func() -> float: return 0.0
+## The player zoomed in on a level others see whole. Returns a bool.
+var zoomed_in: Callable = func() -> bool: return false
 
 var _canvas := Control.new()
 
@@ -42,11 +46,18 @@ func is_on() -> bool:
 		return is_instance_valid(player) and player.is_alive and player.is_local() and player.has_working_radar())
 
 
+## This screen is dark (the blind curse): the whole level wouldn't show where
+## anyone is either.
+func _is_dark() -> bool:
+	return players.any(func(player: Player) -> bool:
+		return is_instance_valid(player) and player.arena != null and player.arena.visions.darkness > 0.0)
+
+
 ## Where the arrows go (screen px): [Player, position, direction] for each
 ## player still in whose position is off the screen.
 func arrows() -> Array:
 	var result := []
-	var radar := is_on()
+	var radar: bool = is_on() or (zoomed_in.call() and not _is_dark())
 	var view := _canvas.get_viewport_rect().size
 	var top: float = top_of_room.call()
 	var room := Rect2(Vector2(0.0, top), Vector2(view.x, view.y - top))

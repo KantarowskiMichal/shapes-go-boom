@@ -137,6 +137,10 @@ enum VoidLook {
 ## (touch_stick_side) - the buttons are on the other - see TouchControls.
 enum TouchStickSide { RIGHT, LEFT }
 
+## arena_zoom at its lowest: always the whole arena.
+const ARENA_ZOOM_WHOLE := 40
+const ARENA_ZOOM_MAX := 200
+
 ## Every persisted setting and its default value. Keys are property names.
 const DEFAULTS := {
 	# Movement & visuals
@@ -371,6 +375,8 @@ const DEFAULTS := {
 	"void_look": VoidLook.STARFIELD,
 	# Touch controls
 	"touch_stick_side": TouchStickSide.RIGHT,
+	# How big the arena is shown (%)
+	"arena_zoom": ARENA_ZOOM_WHOLE,
 	# Death animations (explosions): relative chance of each, see DeathEffect
 	"death_weight_dust": 20,
 	"death_weight_ghost": 20,
@@ -883,6 +889,12 @@ var touch_stick_side: TouchStickSide = DEFAULTS.touch_stick_side:
 	set(value):
 		touch_stick_side = value
 		touch_stick_side_changed.emit()
+
+## How big this machine shows the arena, in % of full size. A level that
+## fits on the screen at this zoom is shown whole; on a bigger one the camera
+## follows the player (see GameCamera). ARENA_ZOOM_WHOLE: always whole, but
+## for extra large levels.
+var arena_zoom: int = DEFAULTS.arena_zoom
 
 ## Seconds after the round is decided during which the remaining players can
 ## still die for a draw: if the last players all die within this window of

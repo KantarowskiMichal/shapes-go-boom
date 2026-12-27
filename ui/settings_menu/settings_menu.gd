@@ -54,6 +54,7 @@ var revert_seconds := REVERT_SECONDS
 var _row_style := StyleBoxEmpty.new()
 var _row_focus_style := StyleBoxFlat.new()
 
+@onready var _margin: Control = $Margin
 @onready var _title: Label = %Title
 @onready var _tab_bar: HBoxContainer = %TabBar
 @onready var _advanced_toggle: CheckButton = %AdvancedToggle
@@ -288,6 +289,14 @@ func _make_row(item: Dictionary) -> Control:
 		_numbers[key] = [item, slider, field]
 		_highlight_row_on_focus(field, panel)
 
+		if item.get("preview", "") == "zoom":
+			var preview := Button.new()
+			preview.name = "PreviewButton"
+			preview.text = "Preview"
+			preview.pressed.connect(open_zoom_preview)
+			row.add_child(preview)
+			_highlight_row_on_focus(preview, panel)
+
 		var share: String = item.get("share", "")
 		if share != "":
 			var value_label := Label.new()
@@ -316,6 +325,23 @@ func _make_row(item: Dictionary) -> Control:
 	control.set_meta(&"setting_key", key)
 	_highlight_row_on_focus(control, panel)
 	return panel
+
+
+## Shows an arena at the zoom set, to change it there (see ZoomPreview) - in
+## place of the settings till it's closed.
+func open_zoom_preview() -> ZoomPreview:
+	var preview := ZoomPreview.new()
+	preview.name = "ZoomPreview"
+	preview.closed.connect(func() -> void:
+		_margin.show()
+		if _numbers.has("arena_zoom"):
+			var slider: HSlider = _numbers["arena_zoom"][1]
+			slider.value = GameSettings.arena_zoom
+			var button := slider.get_parent().get_node("PreviewButton") as Button
+			button.grab_focus())
+	_margin.hide()
+	add_child(preview)
+	return preview
 
 
 ## The whole row lights up while one of its controls has the focus.

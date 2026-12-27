@@ -166,6 +166,9 @@ func _ready() -> void:
 		radar.name = "RadarHud"
 		radar.players = players.duplicate()  # (and the clones, as they come - see _on_clone_added)
 		radar.top_of_room = _hud_top
+		radar.zoomed_in = camera.zoomed_in
+		_arena.blast_warning.zoomed_view = func() -> Rect2:
+			return get_canvas_transform().affine_inverse() * get_viewport_rect() if camera.zoomed_in() else Rect2()
 		add_child(radar)
 		if players.any(func(player: Player) -> bool: return player.is_local() and Controls.is_touch(player.device)):
 			_touch_controls = TouchControls.new()

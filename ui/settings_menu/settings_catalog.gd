@@ -27,6 +27,7 @@ class_name SettingsCatalog
 ##   "linked": "<group>"        a percentage of a group that must add up to
 ##                              100: moving its slider rebalances the others
 ##                              (typing a value doesn't - see settings_menu)
+##   "preview": "zoom"          a Preview button beside it (see ZoomPreview)
 ##   "scale": <n>               shown and typed as the setting times n (e.g.
 ##                              a 0-1 chance as 0-100%); min/max/step in
 ##                              those units
@@ -59,6 +60,10 @@ const MENUS := {
 			]},
 		]},
 		{ "tab": "Display", "sections": [
+			{ "title": "Zoom", "items": [
+				{ "key": "arena_zoom", "label": "Arena zoom (%, 40 = always the whole arena)", "preview": "zoom",
+					"min": GameSettings.ARENA_ZOOM_WHOLE, "max": GameSettings.ARENA_ZOOM_MAX, "step": 5 },
+			]},
 			{ "title": "Graphics", "desktop": true, "items": [
 				{ "key": "window_mode", "label": "Display mode", "options": ["Windowed", "Fullscreen"] },
 				{ "key": "window_resolution", "label": "Window resolution (windowed mode)", "options_from": "resolutions" },

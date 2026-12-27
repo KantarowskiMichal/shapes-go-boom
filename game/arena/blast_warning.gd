@@ -7,6 +7,10 @@ extends Node2D
 ## another one's fire will set off sooner shows that sooner time (see
 ## Arena.bomb_warnings); a remote bomb, which goes off whenever its owner
 ## says, keeps a faint tint.
+##
+## On a level the setting leaves out, a player zoomed in on part of it
+## (GameCamera.zoomed_in) still gets them for bombs off their screen - the
+## ones everyone else can see.
 
 const COLOR := Color(1.0, 0.18, 0.1)
 ## The tint: just placed, and about to go off.
@@ -18,6 +22,9 @@ const PULSE := 6.0
 const INSET := 3.0
 
 var arena: Arena
+## The part of the arena on the screen (arena px), while the player's zoomed
+## in on it - else an empty Rect2. Set by the Game.
+var zoomed_view: Callable = func() -> Rect2: return Rect2()
 
 
 func _ready() -> void:
@@ -54,10 +61,18 @@ static func strength(left: float, fuse: float) -> float:
 ## bomb's).
 func tints() -> Dictionary:
 	var result := {}
-	if not arena or not is_on():
+	if not arena:
 		return result
+	var view := Rect2()
+	if not is_on():
+		if GameSettings.bomb_blast_warning != GameSettings.BlastWarning.OFF:
+			view = zoomed_view.call()
+		if not view.has_area():
+			return result
 	for entry: Array in arena.bomb_warnings():
 		var bomb: Bomb = entry[0]
+		if view.has_area() and view.has_point(bomb.position):
+			continue
 		var tint := strength(entry[1], maxf(bomb.fuse_time, GameSettings.bomb_fuse_time))
 		for cell: Vector2i in entry[2]:
 			result[cell] = maxf(result.get(cell, 0.0), tint)
